@@ -523,6 +523,19 @@ const COLUMN_NAME_OVERRIDES = {
   observation_levels: "Observation Levels",
 };
 
+// Normalize a server `config[]`'s object keys snake_case -> camelCase (values
+// untouched). The column system reads `isVisible` etc., but the API sends
+// `is_visible` and the axios bridge doesn't deep-alias nested `config[]` — so
+// every config consumer must normalize first, or all columns come back hidden.
+export const normalizeConfigKeys = (config) =>
+  config?.map((obj) => {
+    const result = {};
+    for (const [key, value] of Object.entries(obj)) {
+      result[key.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = value;
+    }
+    return result;
+  });
+
 export const getTraceListColumnDefs = (col) => {
   const colId = col?.id;
   const isInputOutput = colId === "input" || colId === "output";
