@@ -41,27 +41,24 @@ export function useUpdateEval(templateId) {
   });
 }
 
-/**
- * Hook to duplicate an eval template.
- * The duplicate endpoint requires a unique `name`, so it is generated on the
- * client from the source name: any prior `_copy_<timestamp>` suffix is stripped
- * first (so duplicating a copy stays flat) and a fresh timestamp is appended.
- * Invalidates the list cache on success. Pass `onSuccess`/`onError` to
- * `mutate` to handle the result.
- */
+const COPY_SUFFIX = /(_copy_\d{2}-\d{2}-\d{4}_\d{2}-\d{2}-\d{2})+$/;
+
+// Strip any prior _copy_<timestamp> so duplicating a copy stays flat.
+function buildCopyName(sourceName) {
+  const baseName = (sourceName || "eval").replace(COPY_SUFFIX, "");
+  return `${baseName}_copy_${format(new Date(), "dd-MM-yyyy_HH-mm-ss")}`;
+}
+
+/** Hook to duplicate an eval template. */
 export function useDuplicateEval(templateId) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (sourceName) => {
-      const baseName = (sourceName || "eval").replace(
-        /(_copy_\d{2}-\d{2}-\d{4}_\d{2}-\d{2}-\d{2})+$/,
-        "",
-      );
       const { data } = await axios.post(
         endpoints.develop.eval.duplicateEvalsTemplate,
         {
           eval_template_id: templateId,
-          name: `${baseName}_copy_${format(new Date(), "dd-MM-yyyy_HH-mm-ss")}`,
+          name: buildCopyName(sourceName),
         },
       );
       return data?.result;
